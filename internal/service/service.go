@@ -66,6 +66,9 @@ func (s *Service) ListProjects() ([]*model.TestProject, error) { return s.projec
 // SealProject 封存项目。
 func (s *Service) SealProject(id int64) error { return s.projects.Seal(id) }
 
+// PauseProject 将未封存项目置为暂停状态。
+func (s *Service) PauseProject(id int64) error { return s.projects.Pause(id) }
+
 // ---- 控制批 ----
 
 // RegisterBatch 幂等登记控制批。
