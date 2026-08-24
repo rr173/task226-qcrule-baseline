@@ -81,6 +81,9 @@ func TestSealedRejectsWrite(t *testing.T) {
 	if _, _, err := svc.RegisterBatch(proj.ID, "LOT-2", "CTRL-B2", 5.0, 0.2); err == nil {
 		t.Fatal("sealed project should reject batch register")
 	}
+	if _, err := svc.AddInstrumentEvent(proj.ID, "INST-2", "maintenance", time.Now(), "sealed"); err != model.ErrSealed {
+		t.Fatalf("sealed project should reject event: %v", err)
+	}
 }
 
 func TestResultIdentityKeepsNearbyMeasurementsDistinct(t *testing.T) {

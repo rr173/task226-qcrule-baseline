@@ -77,8 +77,8 @@ func (s *ProjectStore) UpdateState(id int64, st model.ProjectState) error {
 		t := iso(now)
 		sealed = &t
 	}
-	const q = `UPDATE test_projects SET state=?, sealed_at=?, updated_at=? WHERE id=?`
-	if _, err := s.db.Exec(q, string(st), sealed, iso(now), id); err != nil {
+	const q = `UPDATE test_projects SET state=?, sealed_at=CASE WHEN ? IS NOT NULL THEN ? ELSE sealed_at END, updated_at=? WHERE id=?`
+	if _, err := s.db.Exec(q, string(st), sealed, sealed, iso(now), id); err != nil {
 		return model.WrapErr("ProjectStore.UpdateState", err)
 	}
 	return nil
@@ -88,8 +88,8 @@ func scanProject(scanner interface {
 	Scan(dest ...interface{}) error
 }) (*model.TestProject, error) {
 	var (
-		p                          model.TestProject
-		sealed, created, updated   sql.NullString
+		p                        model.TestProject
+		sealed, created, updated sql.NullString
 	)
 	if err := scanner.Scan(&p.ID, &p.Code, &p.Name, &p.Unit, &p.State, &sealed, &created, &updated); err != nil {
 		if err == sql.ErrNoRows {

@@ -50,17 +50,37 @@ func (s *Service) Seal(id int64) error {
 
 // Pause 暂停项目。
 func (s *Service) Pause(id int64) error {
+	if err := s.ensureMutable(id); err != nil {
+		return err
+	}
 	return s.projects.UpdateState(id, model.ProjectPaused)
 }
 
 // Calibrate 置为校准中。
 func (s *Service) Calibrate(id int64) error {
+	if err := s.ensureMutable(id); err != nil {
+		return err
+	}
 	return s.projects.UpdateState(id, model.ProjectCalibrating)
 }
 
 // Activate 重新启用。
 func (s *Service) Activate(id int64) error {
+	if err := s.ensureMutable(id); err != nil {
+		return err
+	}
 	return s.projects.UpdateState(id, model.ProjectActive)
+}
+
+func (s *Service) ensureMutable(id int64) error {
+	p, err := s.projects.Get(id)
+	if err != nil {
+		return err
+	}
+	if p.State == model.ProjectSealed {
+		return model.ErrSealed
+	}
+	return nil
 }
 
 // EnsureNotSealed 校验项目未封存（封存后禁止写入/修改）。
