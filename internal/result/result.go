@@ -2,6 +2,7 @@
 package result
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -26,17 +27,11 @@ func (s *Service) Ingest(r *model.QCResult, expectUnit string) (*model.QCResult,
 	if r.Instrument == "" {
 		return nil, false, model.ErrUnknownInstrument
 	}
-	// 幂等：检查同一 serial_no + measured_at 是否已存在。
-	start := r.MeasuredAt.Add(-time.Millisecond)
-	end := r.MeasuredAt.Add(time.Millisecond)
-	existing, err := s.results.ListByProjectWindow(r.ProjectID, start, end)
-	if err != nil {
+	// 幂等：只接受同一项目、序号和精确测量时刻的重复上报。
+	if existing, err := s.results.GetByIdentity(r.ProjectID, r.SerialNo, r.MeasuredAt); err == nil {
+		return existing, false, nil
+	} else if !errors.Is(err, model.ErrNotFound) {
 		return nil, false, err
-	}
-	for _, e := range existing {
-		if e.SerialNo == r.SerialNo {
-			return e, false, nil // 幂等重复
-		}
 	}
 	if err := s.results.Create(r); err != nil {
 		return nil, false, err

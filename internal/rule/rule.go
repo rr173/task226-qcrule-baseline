@@ -45,8 +45,11 @@ func (s *Service) Publish(id int64, effectiveAt time.Time) error {
 	if err != nil {
 		return err
 	}
+	if effectiveAt.IsZero() {
+		effectiveAt = time.Now()
+	}
 	for _, other := range all {
-		if other.ID != id && other.State == model.RuleActive {
+		if other.ID != id && other.State == model.RuleActive && !effectiveAt.After(time.Now()) {
 			if err := s.rules.SetState(other.ID, model.RuleObsolete); err != nil {
 				return err
 			}

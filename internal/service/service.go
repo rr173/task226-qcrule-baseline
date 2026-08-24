@@ -3,6 +3,7 @@ package service
 
 import (
 	"encoding/json"
+	"sync"
 	"time"
 
 	"task226-qcrule/internal/audit"
@@ -19,14 +20,15 @@ import (
 
 // Service 顶层编排服务。
 type Service struct {
-	projects *project.Service
-	batches  *controlbatch.Service
-	results  *result.Service
-	rules    *rule.Service
-	analyzer *stats.Analyzer
-	reviews  *review.Service
-	audits   *audit.Service
-	db       *store.DB
+	projects   *project.Service
+	batches    *controlbatch.Service
+	results    *result.Service
+	rules      *rule.Service
+	analyzer   *stats.Analyzer
+	analysisMu sync.Mutex
+	reviews    *review.Service
+	audits     *audit.Service
+	db         *store.DB
 }
 
 // New 用 store.DB 构造全部子服务。
@@ -98,6 +100,13 @@ func (s *Service) IngestResult(r *model.QCResult) (*model.QCResult, bool, error)
 	if err != nil {
 		return nil, false, err
 	}
+	b, err := s.batches.Get(r.BatchID)
+	if err != nil {
+		return nil, false, err
+	}
+	if b.ProjectID != r.ProjectID || b.SerialNo != r.SerialNo {
+		return nil, false, model.ErrSerialNumberConfict
+	}
 	// 录入校验：单位一致、序号格式、测量值合理、仪器已知。
 	if err := validation.CheckUnit(p.Unit, r.Unit); err != nil {
 		return nil, false, err
@@ -116,6 +125,9 @@ func (s *Service) IngestResult(r *model.QCResult) (*model.QCResult, bool, error)
 
 // AddInstrumentEvent 登记仪器事件。
 func (s *Service) AddInstrumentEvent(projectID int64, instrument, kind string, occurredAt time.Time, note string) (*model.InstrumentEvent, error) {
+	if err := s.projects.EnsureNotSealed(projectID); err != nil {
+		return nil, err
+	}
 	return s.results.AddInstrumentEvent(projectID, instrument, kind, occurredAt, note)
 }
 
@@ -159,6 +171,8 @@ func (s *Service) ListResults(projectID int64) ([]*model.QCResult, error) {
 // AnalyzeDrift 对指定项目/控制批在时间窗内执行漂移分析，保存指标并返回结论状态。
 // 串行判定：同一项目内一次只跑一个分析（调用方加锁），避免并发改写同一批结论。
 func (s *Service) AnalyzeDrift(projectID, batchID int64, win stats.Window) (*model.DriftMetric, model.ResultState, error) {
+	s.analysisMu.Lock()
+	defer s.analysisMu.Unlock()
 	b, err := s.batches.Get(batchID)
 	if err != nil {
 		return nil, "", err

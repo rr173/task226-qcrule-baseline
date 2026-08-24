@@ -150,11 +150,11 @@ func (db *DB) migrate() error {
 
 // nowISO 返回本地时区（UTC+8）ISO 时间字符串，用于持久化一致。
 func nowISO() string {
-	return time.Now().UTC().Format(time.RFC3339)
+	return time.Now().UTC().Format(time.RFC3339Nano)
 }
 
 // iso 将 time.Time 格式化为持久化字符串。
-func iso(t time.Time) string { return t.UTC().Format(time.RFC3339) }
+func iso(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 // parseISO 解析持久化时间字符串。
 func parseISO(s string) time.Time {

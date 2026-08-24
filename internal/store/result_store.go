@@ -40,6 +40,13 @@ func (s *ResultStore) Get(id int64) (*model.QCResult, error) {
 	return scanResult(row)
 }
 
+// GetByIdentity 按项目、控制序号和测量时刻查找结果，三者共同构成幂等键。
+func (s *ResultStore) GetByIdentity(projectID int64, serialNo string, measuredAt time.Time) (*model.QCResult, error) {
+	const q = `SELECT id,project_id,batch_id,serial_no,value,unit,measured_at,instrument,state,rule_version_id,z_score,created_at
+		FROM qc_results WHERE project_id=? AND serial_no=? AND measured_at=?`
+	return scanResult(s.db.QueryRow(q, projectID, serialNo, iso(measuredAt)))
+}
+
 // ListByProjectWindow 列出某项目时间窗内的结果（用于漂移统计），按测量时间升序。
 func (s *ResultStore) ListByProjectWindow(projectID int64, start, end time.Time) ([]*model.QCResult, error) {
 	const q = `SELECT id,project_id,batch_id,serial_no,value,unit,measured_at,instrument,state,rule_version_id,z_score,created_at
