@@ -53,6 +53,11 @@ func (s *Service) RegisterProject(code, name, unit string) (*model.TestProject, 
 // GetProject 获取项目。
 func (s *Service) GetProject(id int64) (*model.TestProject, error) { return s.projects.Get(id) }
 
+// GetProjectByCode 按项目编码查询项目。
+func (s *Service) GetProjectByCode(code string) (*model.TestProject, error) {
+	return store.NewProjectStore(s.db).GetByCode(code)
+}
+
 // ListProjects 列出项目。
 func (s *Service) ListProjects() ([]*model.TestProject, error) { return s.projects.List() }
 
@@ -71,6 +76,11 @@ func (s *Service) RegisterBatch(projectID int64, lotNo, serialNo string, targetM
 
 // GetBatch 获取控制批。
 func (s *Service) GetBatch(id int64) (*model.ControlBatch, error) { return s.batches.Get(id) }
+
+// GetBatchBySerial 按项目和控制序号查询批次。
+func (s *Service) GetBatchBySerial(projectID int64, serialNo string) (*model.ControlBatch, error) {
+	return store.NewControlBatchStore(s.db).GetBySerial(projectID, serialNo)
+}
 
 // ListBatches 列出项目控制批。
 func (s *Service) ListBatches(projectID int64) ([]*model.ControlBatch, error) {
@@ -129,9 +139,19 @@ func (s *Service) ListRules(projectID int64) ([]*model.RuleVersion, error) {
 	return s.rules.List(projectID)
 }
 
+// GetRule 按 ID 查询规则版本。
+func (s *Service) GetRule(id int64) (*model.RuleVersion, error) {
+	return store.NewRuleStore(s.db).Get(id)
+}
+
 // ListInstrumentEvents 列出项目仪器事件。
 func (s *Service) ListInstrumentEvents(projectID int64) ([]*model.InstrumentEvent, error) {
 	return s.results.ListInstrumentEvents(projectID)
+}
+
+// ListResults 列出项目全部质控结果。
+func (s *Service) ListResults(projectID int64) ([]*model.QCResult, error) {
+	return store.NewResultStore(s.db).ListByProject(projectID)
 }
 
 // ---- 漂移分析 ----
@@ -179,6 +199,11 @@ func (s *Service) AnalyzeDrift(projectID, batchID int64, win stats.Window) (*mod
 // ListDrift 列出项目漂移指标。
 func (s *Service) ListDrift(projectID int64) ([]*model.DriftMetric, error) {
 	return store.NewDriftStore(s.db).ListDriftByProject(projectID)
+}
+
+// GetDrift 按 ID 查询漂移指标。
+func (s *Service) GetDrift(id int64) (*model.DriftMetric, error) {
+	return store.NewDriftStore(s.db).GetDrift(id)
 }
 
 // ---- 复核 ----

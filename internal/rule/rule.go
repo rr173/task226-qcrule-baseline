@@ -53,6 +53,9 @@ func (s *Service) Publish(id int64, effectiveAt time.Time) error {
 		}
 	}
 	r.EffectiveAt = effectiveAt
+	if err := s.rules.UpdateEffectiveAt(id, effectiveAt); err != nil {
+		return err
+	}
 	if err := s.rules.SetState(id, model.RuleActive); err != nil {
 		return err
 	}

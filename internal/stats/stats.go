@@ -10,6 +10,7 @@ import (
 
 	"task226-qcrule/internal/model"
 	"task226-qcrule/internal/store"
+	"task226-qcrule/internal/window"
 )
 
 // Analyzer 漂移分析器。
@@ -29,6 +30,9 @@ type Window struct {
 // Compute 对指定项目、控制批在时间窗内计算结果，应用规则版本，生成漂移指标。
 // 同时结合仪器事件推断原因候选。
 func (a *Analyzer) Compute(projectID, batchID int64, batch *model.ControlBatch, rule *model.RuleVersion, win Window, events []*model.InstrumentEvent) (*model.DriftMetric, model.ResultState, error) {
+	if !window.Valid(win.Start, win.End) {
+		return nil, "", model.ErrBadRequest
+	}
 	results, err := a.results.ListByProjectWindow(projectID, win.Start, win.End)
 	if err != nil {
 		return nil, "", err
@@ -67,18 +71,18 @@ func (a *Analyzer) Compute(projectID, batchID int64, batch *model.ControlBatch, 
 
 	reason := a.inferReason(win, events)
 	d := &model.DriftMetric{
-		ProjectID:    projectID,
-		BatchID:      batchID,
+		ProjectID:     projectID,
+		BatchID:       batchID,
 		RuleVersionID: rule.ID,
-		WindowStart:  win.Start,
-		WindowEnd:    win.End,
-		Mean:         mean,
-		StdDev:       sd,
-		TargetMean:   batch.TargetMean,
-		TargetSD:     batch.TargetSD,
-		MeanShift:    meanShift,
-		VarRatio:     varRatio,
-		Reason:       reason,
+		WindowStart:   win.Start,
+		WindowEnd:     win.End,
+		Mean:          mean,
+		StdDev:        sd,
+		TargetMean:    batch.TargetMean,
+		TargetSD:      batch.TargetSD,
+		MeanShift:     meanShift,
+		VarRatio:      varRatio,
+		Reason:        reason,
 	}
 	return d, state, nil
 }
@@ -88,7 +92,7 @@ func (a *Analyzer) Compute(projectID, batchID int64, batch *model.ControlBatch, 
 func (a *Analyzer) inferReason(win Window, events []*model.InstrumentEvent) model.DriftReason {
 	var reagent, calibration, maintenance bool
 	for _, e := range events {
-		if e.OccurredAt.Before(win.End) && e.OccurredAt.After(win.Start.Add(-72*time.Hour)) {
+		if window.Contains(e.OccurredAt, win.Start.Add(-72*time.Hour), win.End) {
 			switch e.Kind {
 			case "reagent_change":
 				reagent = true

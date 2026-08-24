@@ -78,12 +78,21 @@ func (s *RuleStore) SetState(id int64, st model.RuleState) error {
 	return nil
 }
 
+// UpdateEffectiveAt 更新规则显式生效时刻。
+func (s *RuleStore) UpdateEffectiveAt(id int64, effectiveAt time.Time) error {
+	const q = `UPDATE rule_versions SET effective_at=? WHERE id=?`
+	if _, err := s.db.Exec(q, iso(effectiveAt), id); err != nil {
+		return model.WrapErr("RuleStore.UpdateEffectiveAt", err)
+	}
+	return nil
+}
+
 func scanRule(scanner interface {
 	Scan(dest ...interface{}) error
 }) (*model.RuleVersion, error) {
 	var (
-		r                                   model.RuleVersion
-		eff, created                        string
+		r            model.RuleVersion
+		eff, created string
 	)
 	if err := scanner.Scan(&r.ID, &r.ProjectID, &r.Name, &r.NSigma, &r.MinSigma, &r.State, &eff, &created); err != nil {
 		if err == sql.ErrNoRows {

@@ -26,10 +26,11 @@ docker run --rm qcrule-benzhi --smoke-test
 
 ## API 入口（前缀 /api）
 - GET  /api/projects | POST /api/projects | GET /api/projects/{id} | POST /api/projects/{id}/seal
-- POST /api/batches | GET /api/batches?project_id= | GET /api/batches/{id}
-- POST /api/results | POST /api/instrument-events
-- GET  /api/rules?project_id= | POST /api/rules | POST /api/rules/publish
-- POST /api/drift | GET /api/drift?project_id=
+- GET  /api/projects/by-code?code=
+- POST /api/batches | GET /api/batches?project_id= | GET /api/batches/{id} | GET /api/batches/by-serial?project_id=&serial_no=
+- POST /api/results | GET /api/results/?project_id= | POST /api/instrument-events | GET /api/instrument-events/?project_id=
+- GET  /api/rules?project_id= | GET /api/rules/by-id?id= | POST /api/rules | POST /api/rules/publish
+- POST /api/drift | GET /api/drift?project_id= | GET /api/drift/by-id?id=
 - POST /api/reviews | GET /api/reviews?project_id=
 - POST /api/snapshots | GET /api/snapshots?project_id=
 - GET  /api/stats?project_id= | GET /api/health

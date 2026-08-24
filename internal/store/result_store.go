@@ -60,6 +60,26 @@ func (s *ResultStore) ListByProjectWindow(projectID int64, start, end time.Time)
 	return out, rows.Err()
 }
 
+// ListByProject 列出项目全部结果，按测量时间升序返回。
+func (s *ResultStore) ListByProject(projectID int64) ([]*model.QCResult, error) {
+	const q = `SELECT id,project_id,batch_id,serial_no,value,unit,measured_at,instrument,state,rule_version_id,z_score,created_at
+		FROM qc_results WHERE project_id=? ORDER BY measured_at ASC`
+	rows, err := s.db.Query(q, projectID)
+	if err != nil {
+		return nil, model.WrapErr("ResultStore.ListByProject", err)
+	}
+	defer rows.Close()
+	var out []*model.QCResult
+	for rows.Next() {
+		r, err := scanResult(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
 // SetJudged 将结果标记为已判定并写入 Z 分数与规则版本。
 func (s *ResultStore) SetJudged(id int64, st model.ResultState, z float64, ruleVersionID int64) error {
 	const q = `UPDATE qc_results SET state=?, z_score=?, rule_version_id=? WHERE id=?`
@@ -109,8 +129,8 @@ func scanResult(scanner interface {
 	Scan(dest ...interface{}) error
 }) (*model.QCResult, error) {
 	var (
-		r                                   model.QCResult
-		measured, created                   string
+		r                 model.QCResult
+		measured, created string
 	)
 	if err := scanner.Scan(&r.ID, &r.ProjectID, &r.BatchID, &r.SerialNo, &r.Value, &r.Unit, &measured, &r.Instrument, &r.State, &r.RuleVersionID, &r.ZScore, &created); err != nil {
 		if err == sql.ErrNoRows {

@@ -25,3 +25,13 @@ func AlignHour(t time.Time) time.Time {
 func Overlaps(aStart, aEnd, bStart, bEnd time.Time) bool {
 	return aStart.Before(bEnd) && bStart.Before(aEnd)
 }
+
+// Contains 判断时刻是否落在半开时间窗 [start, end) 内。
+func Contains(t, start, end time.Time) bool {
+	return !t.Before(start) && t.Before(end)
+}
+
+// Valid 判断时间窗是否为非空、正向窗口。
+func Valid(start, end time.Time) bool {
+	return start.Before(end)
+}
